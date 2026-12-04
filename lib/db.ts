@@ -328,19 +328,11 @@ export async function getTags(): Promise<Result<TagWithCount[]>> {
 
 /**
  * Renames a tag. Refuses a name another tag already has, ignoring upper/lower
- * case (the app treats "Work" and "work" as the same tag).
+ * case: the database enforces that (unique index on (user_id, lower(name))).
+ * Changing only the case of a tag's own name ("work" to "Work") is allowed.
  */
 export async function renameTag(id: number, name: string): Promise<Result<null>> {
   const supabase = await createClient();
-  const { data: existing, error: readError } = await supabase.from("tags").select("id, name");
-  if (readError) {
-    return { data: null, error: readError.message };
-  }
-  const clash = existing.find((tag) => tag.id !== id && tag.name.toLowerCase() === name.toLowerCase());
-  if (clash) {
-    return { data: null, error: `There is already a tag called "${clash.name}".` };
-  }
-
   const { data, error } = await supabase
     .from("tags")
     .update({ name })
@@ -348,10 +340,13 @@ export async function renameTag(id: number, name: string): Promise<Result<null>>
     .select("id");
 
   if (error) {
-    // 23505 = unique violation: another tag got this name at the same moment.
+    // 23505 = unique violation: another tag already has this name.
     return {
       data: null,
-      error: error.code === "23505" ? `There is already a tag called "${name}".` : error.message,
+      error:
+        error.code === "23505"
+          ? `A tag with the name "${name}" already exists (upper and lower case count as the same).`
+          : error.message,
     };
   }
   if (data.length === 0) {
@@ -402,7 +397,8 @@ export async function setNoteTags(noteId: number, names: string[]): Promise<Resu
   if (missing.length > 0) {
     const { data: created, error } = await supabase.from("tags").insert(missing).select("id, name");
     if (error) {
-      // 23505 = unique violation: the same tag was created at the same moment.
+      // 23505 = unique violation (names are unique ignoring case): the same
+      // tag was created elsewhere at the same moment.
       return {
         data: null,
         error: error.code === "23505" ? "A tag was just created elsewhere; please save again." : error.message,
