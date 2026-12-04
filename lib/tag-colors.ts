@@ -1,5 +1,6 @@
-// The tag colour palette. Keep TAG_COLORS in step with the check constraint
-// tags_color_check (migration 20261125091038_tags_color.sql).
+// The tag colour palette. TAG_COLORS must match the database check
+// tags_color_check, the tags.color column comment and docs/supabase-schema.md
+// (see "Tag colours" in CLAUDE.md for how to change the list).
 // The class strings are written out in full so Tailwind can find them
 // (tailwind.config.ts scans lib/).
 
