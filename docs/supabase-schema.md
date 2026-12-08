@@ -92,8 +92,9 @@ Primary key: (`user_id`, `note_id`, `tag_id`), plus unique (`note_id`, `tag_id`)
 RLS is enabled on all four tables. Access needs both a table grant and a policy.
 
 First set by archived migration `20261128080010_add_user_ownership.sql`, which replaced the temporary open policies; now part of the baseline.
+Migration `20261208054926_tighten_table_grants.sql` set the grants below. It removed all grants from `anon`, and removed `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN` from `authenticated`.
 
-| Table | Grants (`anon`, `authenticated`) | Policies (role `authenticated` only) |
+| Table | Grants (`authenticated` only; `anon` has none) | Policies (role `authenticated` only) |
 |---|---|---|
 | `notes` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` | `notes: select own / insert own / update own / delete own` |
 | `collections` | same | `collections: … own` |
@@ -101,8 +102,9 @@ First set by archived migration `20261128080010_add_user_ownership.sql`, which r
 | `note_tags` | same | `note_tags: … own` |
 
 Every policy checks `(select auth.uid()) = user_id`; update policies check it on both the old and the new row,
-so a row can't be handed to another user. There are no policies for `anon`, so signed-out visitors see no rows
-and can't add any. Each table has an index starting with `user_id` (for `tags`, the unique (`user_id`, `lower(name)`) index; for `note_tags`, its primary key).
+so a row can't be handed to another user. `anon` has no grants and no policies, so signed-out visitors can't read or change any rows.
+New tables that `postgres` makes in `public` get no `TRUNCATE`, `TRIGGER`, `REFERENCES` or `MAINTAIN` for `anon` and `authenticated` (default privileges).
+Each new table must grant what it needs in its own migration. Each table has an index starting with `user_id` (for `tags`, the unique (`user_id`, `lower(name)`) index; for `note_tags`, its primary key).
 
 ## Known issues
 
