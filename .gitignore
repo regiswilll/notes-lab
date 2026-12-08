@@ -60,3 +60,7 @@ Desktop.ini
 # supabase CLI local state (linked project, connection details)
 supabase/.temp/
 supabase/.branches/
+
+# Playwright MCP and Playwright CLI screenshots, snapshots and console logs
+/.playwright-mcp/
+/.playwright-cli/
